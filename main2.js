@@ -295,15 +295,16 @@ assignDisplayRules(rng) {
   // ★ ルール候補を決める
   let allRules;
   if (number === "CompositeCell2") {
-    allRules = [2,3,4,5,6,7,8,9,10]; // 1 を除外
+    allRules = [2,3,4,5,6,7,8,9,10,11]; // 1 を除外
   } else {
-    allRules = [1,2,3,4,5,6,7,8,9,10]; // 全部
+    allRules = [1,2,3,4,5,6,7,8,9,10,11]; // 全部
   }
 
   // ★ 選ぶ個数を決める
-  let pickCount = 10;
+  let pickCount = allRules.length;
   if (number === "CompositeCell2") pickCount = 2;
   if (number === "CompositeCell5") pickCount = 5;
+  if (number === "CompositeCell10") pickCount = 10;
 
   // ★ ランダムに pickCount 個だけ選ぶ
   const selected = [];
@@ -519,18 +520,25 @@ _updateHUD() {
     // --- 数字計算 ---
  // --- 数字計算 ---
 _calculateNumbers() {
-    // ★ 先に trueValue を全セル分計算
+  // 1. 数字計算（trueValue）
   if (this.number.preCalculate) {
     this.number.preCalculate(this.board, this.explore);
   }
+
+  // 2. 数字計算（cell.value）
   for (const cell of this.board.cells) {
     if (cell.mine) continue;
-
 
     const ns = this.explore.neighbors(this.board, cell.r, cell.c);
     cell.value = this.number.calculate(cell, ns);
   }
+
+  // ★ 3. 表示ルールの preCalculate をここで呼ぶ
+  if (this.displayRule && this.displayRule.preCalculate) {
+    this.displayRule.preCalculate(this.board, this.explore);
+  }
 }
+
 
 
 // Game 内の neighbors 呼び出し部分をラップする
@@ -594,7 +602,7 @@ if (cell.open) {
 
 
 // 除外ルール
-const skip = ["cluster", "VerticalSplit", "HorizontalSplit","ManhattanVector","BiasDiff","CompositeCell","CompositeCell2","CompositeCell5","ManhattanBiasDiff","MinMaxDistance",
+const skip = ["cluster", "VerticalSplit", "HorizontalSplit","ManhattanVector","BiasDiff","CompositeCell","CompositeCell2","CompositeCell5","CompositeCell10","ManhattanBiasDiff","MinMaxDistance",
   ];
 
 // 除外ルールならフォント調整しない
@@ -792,7 +800,7 @@ console.log("startGame params:", rows, cols, mines, placementKey, exploreKey, nu
   //ルール集大成
   let number;
 if (numberKey === "CompositeCell"||numberKey === "CompositeCell2"
-||numberKey === "CompositeCell5") {
+||numberKey === "CompositeCell5"||numberKey === "CompositeCell10") {
     number = new CompositeCellRule(explore);
     console.log(number,numberKey);
 } else {

@@ -5201,6 +5201,7 @@ class NeighborAverageNumberRule extends NumberRule {
     for (const cell of board.cells) {
       const ns = explore.neighbors(board, cell.r, cell.c);
       cell.trueValue = ns.filter(nb => nb.mine).length;
+      //console.log(`trueValue ${cell.trueValue} をセット`);
     }
   }
 
@@ -6204,26 +6205,34 @@ class ScanFourDirectionRule extends NumberRule {
 class CompositeCellRule extends NumberRule {
   constructor(explore) {
     super();
-    this.explore = explore; // 探索ルールに従う
+    this.explore = explore;
   }
 
-  calculate(cell, neighbors) {
+  preCalculate(board) {
+    for (const cell of board.cells) {
+      // ★ neighbors をキャッシュ
+      cell.neighbors = this.explore.neighbors(board, cell.r, cell.c);
+
+      // ★ trueValue もここで計算（rule11用）
+      cell.trueValue = cell.neighbors.filter(nb => nb.mine).length;
+    }
+  }
+
+  calculate(cell) {
+    const neighbors = cell.neighbors; // ★ キャッシュを使う
     const rule = cell.displayRule;
+    console.log("neighbors size:", neighbors.length, "at", cell.r, cell.c);
     let v = 0;
 
     switch (rule) {
-
-      // --- 総数 ---
       case 1:
         v = neighbors.filter(n => n.mine).length;
         break;
 
-      // --- ファジー ---
       case 2:
         v = neighbors.filter(n => n.mine).length;
         break;
 
-      // --- 色別の差 ---
       case 3: {
         let light = 0, dark = 0;
         for (const nb of neighbors) {
@@ -6231,25 +6240,19 @@ class CompositeCellRule extends NumberRule {
             ((nb.r + nb.c) % 2 === 0) ? light++ : dark++;
           }
         }
-        if (light === 0 && dark === 0) v = null;
-        else v = Math.abs(light - dark);
+        v = (light === 0 && dark === 0) ? null : Math.abs(light - dark);
         break;
       }
 
-      // --- 色加重 ---
       case 4: {
         let total = 0;
         for (const nb of neighbors) {
-          if (nb.mine) {
-            const isLight = ((nb.r + nb.c) % 2 === 0);
-            total += isLight ? 1 : 2;
-          }
+          if (nb.mine) total += ((nb.r + nb.c) % 2 === 0) ? 1 : 2;
         }
         v = total;
         break;
       }
 
-      // --- 固まり個数 ---
       case 5: {
         const mines = neighbors.filter(nb => nb.mine);
         const visited = new Set();
@@ -6258,7 +6261,6 @@ class CompositeCellRule extends NumberRule {
         for (const m of mines) {
           const key = `${m.r},${m.c}`;
           if (visited.has(key)) continue;
-
           this._floodLocalCluster(m, neighbors, visited);
           groups++;
         }
@@ -6266,124 +6268,148 @@ class CompositeCellRule extends NumberRule {
         break;
       }
 
-      // --- 余り3 ---
       case 6: {
         const count = neighbors.filter(nb => nb.mine).length;
         cell._rawCount = count;
         v = (count === 0) ? 0 : (count % 3);
         break;
       }
-      // --- 距離2 ---
+
       case 7: {
-      const board = cell.board;
-      const scope = this.explore.neighbors(board, cell.r, cell.c);
+        // ★ neighbors を使うので explore.neighbors を呼ばない
+        const d2s = [];
+        for (const nb of neighbors) {
+          if (!nb.mine) continue;
+          const dx = cell.r - nb.r;
+          const dy = cell.c - nb.c;
+          d2s.push(dx*dx + dy*dy);
+        }
 
-    
-      const d2s = [];
-      for (const nb of scope) {
-        if (!nb || !nb.mine) continue;
-        const dx = cell.r - nb.r;
-        const dy = cell.c - nb.c;
-        d2s.push(dx*dx + dy*dy);
-      }
-    
-      if (d2s.length === 0) {
-        cell.displayValue = "";
-        v = 0;
+        if (d2s.length === 0) {
+          cell.displayValue = "";
+          v = 0;
+          break;
+        }
+
+        d2s.sort((a,b)=>a-b);
+        const d1 = d2s[0];
+
+        if (d2s.length === 1) {
+          cell.displayValue = simplifySqrt(d1);
+          v = Math.sqrt(d1);
+          break;
+        }
+
+        let d2 = null;
+        for (let i=1;i<d2s.length;i++){
+          if (d2s[i] > d1) { d2 = d2s[i]; break; }
+        }
+
+        if (d2 === null) {
+          cell.displayValue = simplifySqrt(d1);
+          v = Math.sqrt(d1);
+          break;
+        }
+
+        const n = d1 * d2;
+        cell.displayValue = simplifySqrt(n);
+        v = Math.sqrt(n);
         break;
       }
-    
-      d2s.sort((a,b)=>a-b);
-      const d1 = d2s[0];
-    
-      if (d2s.length === 1) {
-        cell.displayValue = simplifySqrt(d1);
-        v = Math.sqrt(d1);
+
+      case 8: {
+        const mines = neighbors.filter(nb => nb.mine);
+        if (mines.length === 0) {
+          cell.displayValue = "";
+          v = 0;
+          break;
+        }
+
+        let per = 0;
+        for (const nb of mines) {
+          const r = nb.r, c = nb.c;
+          if (!neighbors.some(x => x.r===r-1 && x.c===c && x.mine)) per++;
+          if (!neighbors.some(x => x.r===r+1 && x.c===c && x.mine)) per++;
+          if (!neighbors.some(x => x.r===r && x.c===c-1 && x.mine)) per++;
+          if (!neighbors.some(x => x.r===r && x.c===c+1 && x.mine)) per++;
+        }
+
+        cell.displayValue = String(per);
+        v = mines.length;
         break;
       }
-    
-      let d2 = null;
-      for (let i=1;i<d2s.length;i++){
-        if (d2s[i] > d1) { d2 = d2s[i]; break; }
-      }
-    
-      if (d2 === null) {
-        cell.displayValue = simplifySqrt(d1);
-        v = Math.sqrt(d1);
+
+      case 9: {
+        const trueCount = neighbors.filter(nb => nb.mine).length;
+        if (trueCount === 0) {
+          cell.displayValue = "";
+          v = 0;
+          break;
+        }
+
+        const r0 = cell.r;
+        let up = 0, down = 0;
+
+        for (const nb of neighbors) {
+          if (!nb.mine) continue;
+          if (nb.r <= r0) up++;
+          if (nb.r >= r0) down++;
+        }
+
+        const diff = Math.abs(up - down);
+        cell.displayValue = String(diff);
+        v = trueCount;
         break;
       }
-    
-      const n = d1 * d2;
-      cell.displayValue = simplifySqrt(n);
-      v = Math.sqrt(n);
-      break;
-    }//外周
-    case 8: {
-  const mines = neighbors.filter(nb => nb.mine);
-  if (mines.length === 0) {
-  cell.displayValue = "";
-  v = 0;
-  break;
-  }
-  
-  let per = 0;
-  for (const nb of mines) {
-  const r = nb.r, c = nb.c;
-  
-  if (!neighbors.some(x => x.r===r-1 && x.c===c && x.mine)) per++;
-  if (!neighbors.some(x => x.r===r+1 && x.c===c && x.mine)) per++;
-  if (!neighbors.some(x => x.r===r && x.c===c-1 && x.mine)) per++;
-  if (!neighbors.some(x => x.r===r && x.c===c+1 && x.mine)) per++;
-  }
-  
-  cell.displayValue = String(per);
-  v = mines.length;
-  break;
-  }//上下差
-    case 9: {
-  const trueCount = neighbors.filter(nb => nb.mine).length;
-  if (trueCount === 0) {
-    cell.displayValue = "";
-    v = 0;
-    break;
-  }
 
-  const r0 = cell.r;
-  let up = 0, down = 0;
+      case 10: {
+        const trueCount = neighbors.filter(nb => nb.mine).length;
+        if (trueCount === 0) {
+          cell.displayValue = "";
+          v = 0;
+          break;
+        }
 
-  for (const nb of neighbors) {
-    if (!nb.mine) continue;
-    if (nb.r <= r0) up++;
-    if (nb.r >= r0) down++;
-  }
+        const c0 = cell.c;
+        let left = 0, right = 0;
 
-  const diff = Math.abs(up - down);
-  cell.displayValue = String(diff);
-  v = trueCount;
-  break;
-}//左右差
-case 10: {
-  const trueCount = neighbors.filter(nb => nb.mine).length;
-  if (trueCount === 0) {
-    cell.displayValue = "";
-    v = 0;
-    break;
-  }
+        for (const nb of neighbors) {
+          if (!nb.mine) continue;
+          if (nb.c <= c0) left++;
+          if (nb.c >= c0) right++;
+        }
 
-  const c0 = cell.c;
-  let left = 0, right = 0;
+        const diff = Math.abs(left - right);
+        cell.displayValue = String(diff);
+        v = trueCount;
+        break;
+      }
 
-  for (const nb of neighbors) {
-    if (!nb.mine) continue;
-    if (nb.c <= c0) left++;
-    if (nb.c >= c0) right++;
-  }
+      case 11: {
+        const mines = neighbors.filter(nb => nb.mine);
+        if (mines.length === 0) {
+          cell.displayValue = "";
+          v = 0;
+          break;
+        }
 
-  const diff = Math.abs(left - right);
-  cell.displayValue = String(diff);
-  v = trueCount;
-  break;
-}
+        let sum = 0;
+        for (const nb of neighbors) {
+          if (nb.mine) sum += 1.0;
+          else if (nb.trueValue > 0) sum += 0.5;
+        }
+
+        if (sum === 0) {
+          cell.displayValue = "";
+          v = 0;
+          break;
+        }
+
+        const val = Number(sum.toFixed(1));
+        cell.displayValue = val.toFixed(1);
+        v = val;
+        break;
+      }
     }
 
     cell.value = v;
@@ -6464,7 +6490,12 @@ case 10: {
     if (rule === 10) {
       if (cell.value === 0) return ``;
       return `${cell.displayValue}<span class="ruleTag">左右差</span>`;
-    }
+    }// 重み
+    if (rule === 11) {
+  if (cell.value === 0) return "";
+  return `${cell.displayValue}<span class="ruleTag">重み</span>`;
+}
+
     return String(cell.value);
   }
  isZero(cell) {
@@ -6477,7 +6508,7 @@ case 10: {
 
   // 色加重 / 固まり個数 / 距離 / 外周 / 上下差 / 左右差：0 をゼロ扱い
   if (rule === 4 || rule === 5 || rule === 7 ||
-      rule === 8 || rule === 9 || rule === 10) {
+      rule === 8 || rule === 9 || rule === 10|| rule === 11) {
     return cell.value === 0;
   }
 
@@ -6870,6 +6901,498 @@ class DisplayRuleMystery extends NumberRule {
   }
 }
 
+// アルファベット
+class AlphabetMappingRule extends NumberRule {
+
+  // ★ 盤面全体をスキャンして mapping を作る
+preCalculate(board, explore) {
+  const nums = new Set();
+
+  // ★ trueValue を使って数字種類を集める
+  for (const cell of board.cells) {
+    const ns = explore.neighbors(board, cell.r, cell.c);
+    const tv = ns.filter(nb => nb.mine).length;
+    cell.trueValue = tv;
+
+    if (tv > 0) nums.add(tv);
+  }
+
+  const arr = [...nums]; // 数字の種類
+
+  const count = arr.length;
+
+  // ★ A→B→C… の辞書順ラベル生成
+  const labels = this._generateLabels(count);
+
+  // ★ 数字の種類をシャッフル（ランダム割り当て用）
+  const shuffled = this._shuffle(arr);
+
+  // ★ 数字 → アルファベットの対応表を作る
+  const map = new Map();
+  for (let i = 0; i < shuffled.length; i++) {
+    map.set(shuffled[i], labels[i]);
+  }
+
+  board.alphabetMap = map;
+}
+
+// ★ シャッフル関数（Fisher-Yates）
+_shuffle(array) {
+  const arr = array.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ★ A→B→C… の辞書順ラベル生成
+_generateLabels(count) {
+  const labels = [];
+
+  if (count <= 26) {
+    for (let i = 0; i < count; i++) {
+      labels.push(String.fromCharCode("A".charCodeAt(0) + i));
+    }
+  } else {
+    let first = "A".charCodeAt(0);
+    let second = "A".charCodeAt(0);
+    for (let i = 0; i < count; i++) {
+      labels.push(
+        String.fromCharCode(first) + String.fromCharCode(second)
+      );
+      second++;
+      if (second > "Z".charCodeAt(0)) {
+        second = "A".charCodeAt(0);
+        first++;
+      }
+    }
+  }
+
+  return labels;
+}
+
+
+  calculate(cell) {
+    if (cell.mine || cell.trueValue === 0) {
+      cell.displayValue = "";
+      return cell.trueValue;
+    }
+
+    // ★ trueValue を使ってアルファベット変換
+    const mapped = cell.board.alphabetMap.get(cell.trueValue);
+    cell.displayValue = mapped || "";
+
+    return cell.trueValue;
+  }
+
+  render(cell) {
+    return cell.displayValue ?? "";
+  }
+}
+// アルファベット
+class NearestTwoProductMappingRule extends NumberRule {
+  constructor(explore) {
+    super();
+    this.explore = explore;
+    this.map = null;
+  }
+
+  // ★ 盤面全体の距離値を集めてアルファベット割り当てを作る
+  preCalculate(board) {
+    const kinds = new Set();
+
+    // まず全セルの距離値を計算して cell.value に入れる
+    for (const cell of board.cells) {
+      if (cell.mine) continue;
+
+      const scope = this.explore.neighbors(board, cell.r, cell.c);
+      const d2s = [];
+
+      for (const nb of scope) {
+        if (nb.mine) {
+          const dx = cell.r - nb.r;
+          const dy = cell.c - nb.c;
+          d2s.push(dx * dx + dy * dy);
+        }
+      }
+
+      if (d2s.length === 0) {
+        cell.value = 0;
+        continue;
+      }
+
+      d2s.sort((a, b) => a - b);
+      const d1 = d2s[0];
+
+      let final;
+      if (d2s.length === 1) {
+        final = simplifySqrt(d1);
+      } else {
+        let d2 = null;
+        for (let i = 1; i < d2s.length; i++) {
+          if (d2s[i] > d1) { d2 = d2s[i]; break; }
+        }
+        if (d2 === null) {
+          final = simplifySqrt(d1);
+        } else {
+          final = simplifySqrt(d1 * d2);
+        }
+      }
+
+      cell.value = final;
+      if (final !== 0) kinds.add(String(final));
+    }
+
+    // ★ 種類に応じてラベル生成
+    const arr = [...kinds];
+    const labels = this._generateLabels(arr.length);
+    const shuffled = this._shuffle(arr);
+
+    this.map = new Map();
+    for (let i = 0; i < shuffled.length; i++) {
+      this.map.set(shuffled[i], labels[i]);
+    }
+  }
+
+  // ★ 表示
+  calculate(cell) {
+    if (cell.mine || cell.value === 0) {
+      cell.displayValue = "";
+      return cell.value;
+    }
+
+    cell.displayValue = this.map.get(String(cell.value)) || "";
+    return cell.value;
+  }
+
+  render(cell) {
+    return cell.displayValue ?? "";
+  }
+
+  // シャッフル
+  _shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // A→B→C… / AA→AB→AC…
+  _generateLabels(count) {
+    const labels = [];
+    if (count <= 26) {
+      for (let i = 0; i < count; i++) {
+        labels.push(String.fromCharCode(65 + i));
+      }
+    } else {
+      let first = 65, second = 65;
+      for (let i = 0; i < count; i++) {
+        labels.push(String.fromCharCode(first) + String.fromCharCode(second));
+        second++;
+        if (second > 90) { second = 65; first++; }
+      }
+    }
+    return labels;
+  }
+}
+class PerimeterMappingRule extends NumberRule {
+  constructor(explore) {
+    super();
+    this.explore = explore;
+    this.map = null;
+  }
+
+  // ★ 盤面全体の外周長を計算して種類を集める
+  preCalculate(board) {
+    const kinds = new Set();
+
+    for (const cell of board.cells) {
+      if (cell.mine) continue;
+
+      const neighbors = this.explore.neighbors(board, cell.r, cell.c);
+      const mines = neighbors.filter(nb => nb.mine);
+
+      if (mines.length === 0) {
+        cell.value = 0;
+        continue;
+      }
+
+      let per = 0;
+
+      for (const nb of mines) {
+        const r = nb.r;
+        const c = nb.c;
+
+        if (!neighbors.some(x => x.r === r - 1 && x.c === c && x.mine)) per++;
+        if (!neighbors.some(x => x.r === r + 1 && x.c === c && x.mine)) per++;
+        if (!neighbors.some(x => x.r === r && x.c === c - 1 && x.mine)) per++;
+        if (!neighbors.some(x => x.r === r && x.c === c + 1 && x.mine)) per++;
+      }
+
+      cell.value = per;
+      if (per > 0) kinds.add(String(per));
+    }
+
+    // ★ 種類に応じてラベル生成
+    const arr = [...kinds];
+    const labels = this._generateLabels(arr.length);
+    const shuffled = this._shuffle(arr);
+
+    this.map = new Map();
+    for (let i = 0; i < shuffled.length; i++) {
+      this.map.set(shuffled[i], labels[i]);
+    }
+  }
+
+  // ★ 表示
+  calculate(cell) {
+    if (cell.mine || cell.value === 0) {
+      cell.displayValue = "";
+      return cell.value;
+    }
+
+    cell.displayValue = this.map.get(String(cell.value)) || "";
+    return cell.value;
+  }
+
+  render(cell) {
+    return cell.displayValue ?? "";
+  }
+
+  // シャッフル
+  _shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // A→B→C… / AA→AB→AC…
+  _generateLabels(count) {
+    const labels = [];
+    if (count <= 26) {
+      for (let i = 0; i < count; i++) {
+        labels.push(String.fromCharCode(65 + i));
+      }
+    } else {
+      let first = 65, second = 65;
+      for (let i = 0; i < count; i++) {
+        labels.push(String.fromCharCode(first) + String.fromCharCode(second));
+        second++;
+        if (second > 90) { second = 65; first++; }
+      }
+    }
+    return labels;
+  }
+}
+// ★ 色別の差
+class ColorSplitMappingRule extends NumberRule {
+  constructor(explore) {
+    super();
+    this.explore = explore;
+    this.lightMap = null;
+    this.darkMap = null;
+  }
+
+  preCalculate(board) {
+    const lightKinds = new Set();
+    const darkKinds = new Set();
+
+    // ★ まず light/dark を計算して cell.value に入れる
+    for (const cell of board.cells) {
+      if (cell.mine) continue;
+
+      const neighbors = this.explore.neighbors(board, cell.r, cell.c);
+
+      let light = 0, dark = 0;
+      for (const nb of neighbors) {
+        if (nb.mine) {
+          const isLight = ((nb.r + nb.c) % 2 === 0);
+          if (isLight) light++;
+          else dark++;
+        }
+      }
+
+      cell.value = { light, dark };
+
+      if (light > 0) lightKinds.add(light);
+      if (dark > 0) darkKinds.add(dark);
+    }
+
+    // ★ light 用ラベル
+    const lightArr = [...lightKinds];
+    const lightLabels = this._generateLabels(lightArr.length);
+    const lightShuffled = this._shuffle(lightArr);
+
+    this.lightMap = new Map();
+    for (let i = 0; i < lightShuffled.length; i++) {
+      this.lightMap.set(lightShuffled[i], lightLabels[i]);
+    }
+
+    // ★ dark 用ラベル
+    const darkArr = [...darkKinds];
+    const darkLabels = this._generateLabels(darkArr.length);
+    const darkShuffled = this._shuffle(darkArr);
+
+    this.darkMap = new Map();
+    for (let i = 0; i < darkShuffled.length; i++) {
+      this.darkMap.set(darkShuffled[i], darkLabels[i]);
+    }
+  }
+
+calculate(cell) {
+  const { light, dark } = cell.value;
+
+  // ★ ゼロセルは絶対に空白にする
+  if (light === 0 && dark === 0) {
+    cell.displayValue = "";
+    return cell.value;
+  }
+
+  const L = this.lightMap.get(light) || "0";
+  const D = this.darkMap.get(dark) || "0";
+
+  cell.displayValue = `${L}:${D}`;
+  return cell.value;
+}
+
+
+  render(cell) {
+    return cell.displayValue ?? "";
+  }
+
+  _shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  _generateLabels(count) {
+    const labels = [];
+    if (count <= 26) {
+      for (let i = 0; i < count; i++) {
+        labels.push(String.fromCharCode(65 + i));
+      }
+    } else {
+      let first = 65, second = 65;
+      for (let i = 0; i < count; i++) {
+        labels.push(String.fromCharCode(first) + String.fromCharCode(second));
+        second++;
+        if (second > 90) { second = 65; first++; }
+      }
+    }
+    return labels;
+  }
+    isZero(cell) {
+    return cell.value.light === 0 && cell.value.dark === 0;
+  }
+}
+
+class TruthLieMappingRule extends NumberRule {
+ constructor(explore) {
+    super();
+    this.explore = explore;
+    this.truthMap = null;
+    this.lieMap = null;
+  }
+
+preCalculate(board) {
+  const kinds = new Set();
+
+  for (const cell of board.cells) {
+    if (cell.mine) continue;
+
+    const neighbors = this.explore.neighbors(board, cell.r, cell.c);
+    const truth = neighbors.filter(nb => nb.mine).length;
+
+    cell.truth = truth;
+
+    if (truth > 0) kinds.add(truth);
+
+    // 嘘値をここで確定
+    if (truth > 0) {
+      let lie;
+      const delta = Math.floor(Math.random() * 2 + 2);
+
+      if (truth <= 3) {
+        lie = truth + delta;
+      } else {
+        lie = (Math.random() < 0.5) ? truth - delta : truth + delta;
+        if (lie < 0) lie = truth + delta;
+      }
+
+      cell.lie = lie;
+      kinds.add(lie);   // ★ truth と lie を同じ集合に入れる
+    }
+  }
+
+  // ★ ラベルは1つのセットだけ
+  const arr = [...kinds];
+  const labels = this._generateLabels(arr.length);
+  const shuffled = this._shuffle(arr);
+
+  this.map = new Map();
+  for (let i = 0; i < shuffled.length; i++) {
+    this.map.set(shuffled[i], labels[i]);
+  }
+}
+
+calculate(cell) {
+  const truth = cell.truth;
+  if (truth === 0) {
+    cell.displayValue = "";
+    return 0;
+  }
+
+  const lie = cell.lie;
+
+  // ★ truth も lie も同じ map を使う
+  const T = this.map.get(truth);
+  const L = this.map.get(lie);
+
+  cell.displayValue = `${T}, ${L}`;
+  return truth;
+}
+
+  render(cell) {
+    return cell.displayValue ?? "";
+  }
+  _shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  _generateLabels(count) {
+    const labels = [];
+    if (count <= 26) {
+      for (let i = 0; i < count; i++) {
+        labels.push(String.fromCharCode(65 + i));
+      }
+    } else {
+      let first = 65, second = 65;
+      for (let i = 0; i < count; i++) {
+        labels.push(String.fromCharCode(first) + String.fromCharCode(second));
+        second++;
+        if (second > 90) { second = 65; first++; }
+      }
+    }
+    return labels;
+  }
+}
+
+
 
 // ====== ★ここでマップを定義 ======
 const placementMap = {
@@ -6998,6 +7521,11 @@ MinMaxDistance:MinMaxDistanceRule,
   MostCharacteristicShapeLabel :MostCharacteristicShapeLabelRule ,
 MineAndNumberWeight :MineAndNumberWeightRule,
 DisplayMystery:DisplayRuleMystery,
+AlphabetMapping :AlphabetMappingRule,
+NearestTwoProductMapping:NearestTwoProductMappingRule,
+PerimeterMapping:PerimeterMappingRule,
+ ColorSplitMapping:ColorSplitMappingRule, 
+ TruthLieMapping:TruthLieMappingRule,
 };
 
 
