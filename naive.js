@@ -2952,6 +2952,84 @@ if (rows === cols) {
     }
   }
 }
+// --- 十字配置 ---
+class CrossFivePlacement extends PlacementStrategy {
+  place(board, mineCount, rng, excludeIndex = -1) {
+
+    if (mineCount % 5 !== 0) {
+      throw new Error("地雷数は5の倍数である必要があります（十字単位）");
+    }
+
+    const crossCount = mineCount / 5;
+    let placed = 0;
+
+    let attempts = 0;
+    while (placed < crossCount && attempts < 5000) {
+      attempts++;
+
+      // 十字形（固定）
+      let shape = CROSS_SHAPE;
+
+      // ランダム回転（十字は回転しても同じだが構造を合わせる）
+      const rot = Math.floor(rng() * 4);
+      for (let i = 0; i < rot; i++) {
+        shape = rotateShape(shape);
+      }
+
+      // ランダム位置
+      const baseR = Math.floor(rng() * board.rows);
+      const baseC = Math.floor(rng() * board.cols);
+
+      // 実際の座標に変換
+      const cells = shape.map(([dr, dc]) => [baseR + dr, baseC + dc]);
+
+      // excludeIndex（中心だけチェック）
+      if (excludeIndex >= 0) {
+        const centerIdx = board.index(baseR, baseC);
+        if (centerIdx === excludeIndex) continue;
+      }
+
+      // 盤面外チェック
+      if (cells.some(([r, c]) =>
+        r < 0 || r >= board.rows || c < 0 || c >= board.cols
+      )) continue;
+
+      // 合体禁止チェック（セルが既に mine ならNG）
+      let conflict = false;
+      for (const [r, c] of cells) {
+        if (board.getCell(r, c).mine) {
+          conflict = true;
+          break;
+        }
+      }
+      if (conflict) continue;
+
+      // 配置
+      for (const [r, c] of cells) {
+        board.getCell(r, c).mine = true;
+      }
+
+      placed++;
+    }
+
+    if (placed < crossCount) {
+      throw new Error("十字配置に失敗しました（空間不足）");
+    }
+  }
+}
+
+const CROSS_SHAPE = [
+  [0,0],
+  [-1,0],
+  [1,0],
+  [0,-1],
+  [0,1]
+];
+
+function rotateShape(shape) {
+  return shape.map(([r, c]) => [c, -r]);
+}
+
 
 
 //探索範囲  の実装
@@ -6410,6 +6488,36 @@ class CompositeCellRule extends NumberRule {
         v = val;
         break;
       }
+      // --- 直線重み（上下左右は2、斜めは1） ---
+case 12: {
+  const mines = neighbors.filter(nb => nb.mine);
+  if (mines.length === 0) {
+    cell.displayValue = "";
+    v = 0;
+    break;
+  }
+
+  let sum = 0;
+  const r0 = cell.r;
+  const c0 = cell.c;
+
+  for (const nb of neighbors) {
+    if (!nb.mine) continue;
+
+    if (nb.r === r0 || nb.c === c0) {
+      // 上下左右（同じ行 or 同じ列）
+      sum += 2;
+    } else {
+      // 斜め
+      sum += 1;
+    }
+  }
+
+  cell.displayValue = String(sum);
+  v = sum;
+  break;
+}
+
     }
 
     cell.value = v;
@@ -6493,7 +6601,11 @@ class CompositeCellRule extends NumberRule {
     }// 重み
     if (rule === 11) {
   if (cell.value === 0) return "";
-  return `${cell.displayValue}<span class="ruleTag">重み</span>`;
+  return `${cell.displayValue}<span class="ruleTag">蓄積重</span>`;
+}
+if (rule === 12) {
+  if (cell.value === 0) return "";
+  return `${cell.displayValue}<span class="ruleTag">直線重</span>`;
 }
 
     return String(cell.value);
@@ -6508,7 +6620,7 @@ class CompositeCellRule extends NumberRule {
 
   // 色加重 / 固まり個数 / 距離 / 外周 / 上下差 / 左右差：0 をゼロ扱い
   if (rule === 4 || rule === 5 || rule === 7 ||
-      rule === 8 || rule === 9 || rule === 10|| rule === 11) {
+      rule === 8 || rule === 9 || rule === 10|| rule === 11|| rule === 12) {
     return cell.value === 0;
   }
 
@@ -7391,6 +7503,54 @@ calculate(cell) {
     return labels;
   }
 }
+class LineDiagonalWeightRule extends NumberRule {
+  constructor(explore) {
+    super();
+    this.explore = explore;
+  }
+
+  preCalculate(board) {
+    // neighbors をキャッシュしておくと高速化できる
+    for (const cell of board.cells) {
+      cell.neighbors = this.explore.neighbors(board, cell.r, cell.c);
+    }
+  }
+
+  calculate(cell) {
+    const neighbors = cell.neighbors;
+    const mines = neighbors.filter(nb => nb.mine);
+
+    if (mines.length === 0) {
+      cell.displayValue = "";
+      cell.value = 0;
+      return 0;
+    }
+
+    let sum = 0;
+    const r0 = cell.r;
+    const c0 = cell.c;
+
+    for (const nb of mines) {
+      if (nb.r === r0 || nb.c === c0) {
+        // 上下左右
+        sum += 2;
+      } else {
+        // 斜め
+        sum += 1;
+      }
+    }
+
+    cell.displayValue = String(sum);
+    cell.value = sum;
+    return sum;
+  }
+
+  render(cell) {
+    // 0なら空白、それ以外は数字
+    return cell.value === 0 ? "" : String(cell.value);
+  }
+
+}
 
 
 
@@ -7429,6 +7589,7 @@ RangeDistance:RangeDistancePlacement,
 IceCrack:IceCrackPlacement,
 Line :LinePlacement,
 CrossBridgeSimple :CrossBridgeSimplePlacement,
+CrossFive:CrossFivePlacement,
 };
 
 const exploreMap = {
@@ -7526,6 +7687,7 @@ NearestTwoProductMapping:NearestTwoProductMappingRule,
 PerimeterMapping:PerimeterMappingRule,
  ColorSplitMapping:ColorSplitMappingRule, 
  TruthLieMapping:TruthLieMappingRule,
+ LineDiagonalWeight:LineDiagonalWeightRule
 };
 
 

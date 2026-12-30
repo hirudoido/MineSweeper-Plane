@@ -28,11 +28,13 @@ function normalizeMinesForRule(rows, cols, mines, placementKey) {
 
   // 4分割 4の倍数に丸める
   if (placementKey === "QuadrantEqual" || placementKey === "Cluster4Isolated" || placementKey === "TetrisMino") {
-    document.getElementById("rows").value = (Math.round(rows / 2) * 2);
-    document.getElementById("cols").value = (Math.round(cols / 2) * 2);
+
     return Math.round(mines / 4) * 4;
   }
-
+  // ★ 連続配置 5の倍数に丸める
+  if (placementKey === "CrossFive") {
+    return Math.round(mines / 5) * 5;
+  }
   // 正方形の場合は行数(=列数)の倍数に丸める
   if ((rows === cols && placementKey === "rowcolfixed") || placementKey === "bridge") {
     return Math.round(mines / rows) * rows;
@@ -295,9 +297,9 @@ assignDisplayRules(rng) {
   // ★ ルール候補を決める
   let allRules;
   if (number === "CompositeCell2") {
-    allRules = [2,3,4,5,6,7,8,9,10,11]; // 1 を除外
+    allRules = [2,3,4,5,6,7,8,9,10,11,12]; // 1 を除外
   } else {
-    allRules = [1,2,3,4,5,6,7,8,9,10,11]; // 全部
+    allRules = [1,2,3,4,5,6,7,8,9,10,11,12]; // 全部
   }
 
   // ★ 選ぶ個数を決める
@@ -910,7 +912,7 @@ function updateMineStepByRule() {
   // 比率に基づく基準ステップ（行×列の整合が取りやすい）
  let step = gcd(rows, cols);
 
-  // ルール固有の制約を上書き・合成
+  // ルール固有の制約を上書き・合成 偶数になる
 
   if (rule === "pair"||rule === "ColorBalanced") {
       minesInput.min = 0;
@@ -927,15 +929,6 @@ colsInput.step = 1;
       console.log("地雷数を偶数に補正");
     }
     minesInput.value = val;
-  } else if (rule === "rowcolfixed") {
-    // 行数と列数の最小公倍数を step にする
-//const step = gcd(rows, cols);
-    minesInput.step = 1;
-    minesInput.min = 1;
-    rowsInput.min = 1;
-rowsInput.step = 1;
-colsInput.min = 1;
-colsInput.step = 1;
   }else if (rule === "ThreeInRow") {
 
 //const step = gcd(rows, cols);
@@ -959,9 +952,9 @@ colsInput.step = 1;
     minesInput.step = 1;
     minesInput.min = 4;
 rowsInput.min = 2;
-rowsInput.step = 1;
+rowsInput.step = 2;
 colsInput.min = 2;
-colsInput.step = 1;
+colsInput.step = 2;
       
   }else{
       minesInput.min = 1;

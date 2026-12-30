@@ -2,14 +2,14 @@ const placementGroups = {
    basic: {
     label: "基本設置",
     items: [
-     "random","ReducedLuck","Chaos12","cluster","FractalIslands","noDiagonal","noOrthogonal","UniqueShape","noThree","Path","NoIsolated","Continent","Lightning","NoiseStructure","SpiderWeb",
+     "random","ReducedLuck","Chaos12","cluster","FractalIslands","noDiagonal","noOrthogonal","UniqueShape","noThree","Path","NoIsolated","Continent","Lightning","NoiseStructure","SpiderWeb","MaximumDistance","RangeDistance","IceCrack","Line"
 
     ]
   },
   limit: {
     label: "制限設置",
     items: [
-      "pair","rowcolfixed","bridge","ThreeInRow","QuadrantEqual","RowConnectedWith3x3","ColorBalanced","NoTouch","Cluster4Isolated","TetrisMino","SigmaCluster","SigmaLine","RowConnected",
+      "pair","rowcolfixed","bridge","ThreeInRow","QuadrantEqual","RowConnectedWith3x3","ColorBalanced","NoTouch","Cluster4Isolated","TetrisMino","SigmaCluster","SigmaLine","RowConnected","CrossBridgeSimple","CrossFive"
 
     ]
   },
@@ -71,6 +71,11 @@ const placementGroups = {
     label: "2世代",
     items:["ReducedLuck","Chaos12","FractalIslands","UniqueShape","NoiseStructure","RowConnectedWith3x3","Cluster4Isolated","SigmaCluster","SigmaLine","RowConnected"
 ,]
+  },
+    householdThre:{
+    label: "3世代",
+    items:["MaximumDistance","RangeDistance","IceCrack","Line","CrossBridgeSimple","CrossFive"
+]
   }
 
 
@@ -288,6 +293,12 @@ const placementJP = {
   Lightning:"稲妻",
   NoiseStructure:"構造物",
   SpiderWeb:"蜘蛛の巣",
+  MaximumDistance:"最大距離制限",
+  RangeDistance:"距離制限",
+  IceCrack:"氷裂",
+  Line:"一本道",
+
+
 //"制限設置
   pair:"ペア",
   rowcolfixed:"行・列固定",
@@ -302,6 +313,10 @@ const placementJP = {
   SigmaCluster:"シグマ固まり",
   SigmaLine:"シグマ直線",
   RowConnected:"行連結",
+  CrossBridgeSimple:"十字ブリッジ",
+  CrossFive:"十字",
+
+
 }
 const exploreJP = {
   normal8: "8方向(3×3)",
@@ -388,7 +403,7 @@ const placementOrder = {
     standard: ["basic", "limit"],
   genre:     ["Prohibited", "lump","Equal","unique"], // ジャンル順
   difficulty:  ["Beginner", "Intermediate", "Advanced"],
-  generation:["householdOne","householdTwo"],
+  generation:["householdOne","householdTwo","householdThre"],
   beginner:  ["Beginner"],
   intermediate:  ["Intermediate"],
   advanced:  ["Advanced"],
