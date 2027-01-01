@@ -16,49 +16,49 @@ const placementGroups = {
   Prohibited: {
     label: "禁止設置",
     items: [
-      "ReducedLuck","noDiagonal","noOrthogonal","noThree","UniqueShape","NoIsolated",
+      "ReducedLuck","noDiagonal","noOrthogonal","noThree","UniqueShape","NoIsolated"
 
     ]
   },
   lump: {
     label: "固まり設置",
     items: [
-"Continent","Path","cluster","FractalIslands","NoIsolated","Cluster4Isolated","TetrisMino","SigmaCluster","SigmaLine",
+"Continent","Path","cluster","FractalIslands","NoIsolated","Cluster4Isolated","TetrisMino","SigmaCluster","SigmaLine","Line"
 
     ]
   },
   Equal: {
     label: "規則設置",
     items: [
-"rowcolfixed","bridge","RowConnected","ThreeInRow","QuadrantEqual","ColorBalanced","pair","RowConnectedWith3x3","SigmaLine",
+"rowcolfixed","bridge","RowConnected","ThreeInRow","QuadrantEqual","ColorBalanced","pair","RowConnectedWith3x3","SigmaLine","CrossBridgeSimple"
 
     ]
   },
   unique: {
     label: "外見設置",
     items: [
-     "Lightning","SpiderWeb","NoiseStructure",
+  "Lightning","SpiderWeb","NoiseStructure","IceCrack"
 
     ]
   },
   Beginner: {
     label: "初心者向け",
     items: [
-      "NoTouch","random","RowConnected","ReducedLuck","QuadrantEqual","ColorBalanced","Cluster4Isolated","pair"
+   "NoTouch","random","RowConnected","ReducedLuck","QuadrantEqual","ColorBalanced","Cluster4Isolated","pair","MaximumDistance","Line","CrossFive"
 
     ]
   },
   Intermediate: {
     label: "中級者向け",
     items: [
-      "Chaos12","NoiseStructure","noDiagonal","noOrthogonal","UniqueShape","NoIsolated","Continent","rowcolfixed","ThreeInRow","TetrisMino","SigmaLine","RowConnectedWith3x3",
+   "Chaos12","NoiseStructure","noDiagonal","noOrthogonal","UniqueShape","NoIsolated","Continent","rowcolfixed","ThreeInRow","TetrisMino","SigmaLine","RowConnectedWith3x3","IceCrack","CrossBridgeSimple"
 
     ]
   },
   Advanced: {
     label: "上級者向け",
     items: [
-      "cluster","FractalIslands","Path","Lightning","SpiderWeb","bridge","SigmaCluster",
+  "cluster","FractalIslands","Path","Lightning","SpiderWeb","bridge","SigmaCluster","RangeDistance"
 
     ]
   },
@@ -76,6 +76,18 @@ const placementGroups = {
     label: "3世代",
     items:["MaximumDistance","RangeDistance","IceCrack","Line","CrossBridgeSimple","CrossFive"
 ]
+  },
+  Recruitment:{
+   label: "採用",
+    items:["MaximumDistance",
+    
+    ]
+  },
+  Rejected:{
+   label: "不採用",
+    items:["MaximumDistance",
+    
+    ]
   }
 
 
@@ -85,51 +97,50 @@ const exploreGroups = {
   basic: {
     label: "基本探索",
     items: [
-      "normal8","big25","big49","Normal8torus",
-      "knight","queen","UntilMine5x5",
-      "Cross1","Cross2","Alternating",
-      "colorAxis","colorAxisDiagonal",
-      "Ring","Diamond2","Diamond3","Global"
+"normal8","big25","big49","Normal8torus","knight","queen","UntilMine5x5","Cross1","Cross2","Alternating","colorAxis","colorAxisDiagonal","Ring","Diamond2","Diamond3","Global","FourLeafSearch","Straightpenetration","Eagle","Ship","Buffalo","CrossStencil"
+
     ]
   },
   special: {
     label: "特殊探索",
     items: [
-      "untilMine","expandUntilMine","ExpandUntil2MinesTriangle",
-      "RippleChain","Ripple","SquareMineCount","DiamondMineCount"
+"untilMine","expandUntilMine","ExpandUntil2MinesTriangle","RippleChain","Ripple","SquareMineCount","DiamondMineCount","DensityConnected","RadiusByDisplay","ShogiPiece","ChessPiece","FairyChess","EvenOdd"
+
     ]
   },
   immutable: {
     label: "不変探索",
     items: [
-      "clusterDetect","StraightLine","RippleImmutable","UntilMine5x5Immutable",
-      "RandomBlindSpot","CrossBlindSpot"
+"clusterDetect","StraightLine","RippleImmutable","UntilMine5x5Immutable","RandomBlindSpot","CrossBlindSpot","EvenOddImmutable"
+
     ]
   },
   square: {
     label: "正方形探索",
     items: [
-      "normal8","big25","big49","Normal8torus","RandomBlindSpot"
-      ,"RippleChain","SquareMineCount","Alternating"
+"normal8","big25","big49","Normal8torus","RandomBlindSpot","RippleChain","SquareMineCount","Alternating","EvenOdd","EvenOddImmutable"
+
     ]
   },
   rectangle:{
     label: "長方形探索",
     items: [
-      "Cross1","Cross2","CrossBlindSpot","colorAxis","colorAxisDiagonal","StraightLine","Alternating"
+"Cross1","Cross2","CrossBlindSpot","colorAxis","colorAxisDiagonal","StraightLine","Alternating","Eagle","Ship","EvenOdd","EvenOddImmutable","Straightpenetration"
+
     ]
   },
   chess: {
     label: "チェス探索",
     items: [
-      "knight","queen","UntilMine5x5","untilMine","UntilMine5x5Immutable"
+"knight","queen","UntilMine5x5","untilMine","UntilMine5x5Immutable","Straightpenetration","ChessPiece","FairyChess","Eagle","Ship","Buffalo","ShogiPiece"
+
     ]
   },
   eccentric: {
     label: "異形探索",
     items: [
-      "Ring","Diamond2","Diamond3","DiamondMineCount","expandUntilMine","ExpandUntil2MinesTriangle","Ripple"
-      ,"RippleImmutable","clusterDetect",
+"Ring","Diamond2","Diamond3","DiamondMineCount","expandUntilMine","ExpandUntil2MinesTriangle","Ripple","RippleImmutable","clusterDetect","FourLeafSearch","DensityConnected","RadiusByDisplay","CrossStencil"
+
     ]
   },
   Beginner: {
@@ -162,6 +173,25 @@ const exploreGroups = {
     label: "2世代",
     items:["big49","Normal8torus","UntilMine5x5","Diamond3","StraightLine","RippleImmutable","UntilMine5x5Immutable","RandomBlindSpot","CrossBlindSpot"
 
+    ]
+  },    householdThre:{
+    label: "3世代",
+    items:["FourLeafSearch","Straightpenetration","DensityConnected","RadiusByDisplay","ShogiPiece","ChessPiece","FairyChess","Eagle","Ship","Buffalo","CrossStencil","EvenOdd","EvenOddImmutable"
+
+]
+  },
+  Recruitment:{
+   label: "採用",
+    items:["normal8"
+,
+    
+    ]
+  },
+  Rejected:{
+   label: "不採用",
+    items:["normal8"
+,
+    
     ]
   }
 
@@ -336,6 +366,13 @@ const exploreJP = {
   Diamond2: "菱形(2)",
   Diamond3: "菱形(3)",
   Global: "全範囲",
+  FourLeafSearch:"四つ葉",
+  Straightpenetration:"ルーク",
+  Eagle:"イーグル",
+  Ship:"船",
+  CrossStencil:"十字ステンシル",
+  Buffalo:"バッファロー",
+  
 
   // 特殊探索
   untilMine: "クイーン状に発見まで",
@@ -345,6 +382,13 @@ const exploreJP = {
   Ripple: "地雷数による波紋",
   SquareMineCount: "地雷数による正方形(2)",
   DiamondMineCount: "地雷数による菱形(+2)",
+DensityConnected:"トーラス地雷接続",
+RadiusByDisplay:"ランダムで波紋状に拡張",
+ShogiPiece:"将棋の駒",
+ChessPiece:"チェス",
+FairyChess:"フェアリーチェス",
+EvenOdd:"ランダムで8方向,十字架",
+
 
   // 不変探索
   clusterDetect: "固まり検出α",
@@ -353,6 +397,8 @@ const exploreJP = {
   UntilMine5x5Immutable: "クイーン状に発見までα(2)",
   RandomBlindSpot:"8方向(3×3,盲点)",
   CrossBlindSpot:"十字架(2,盲点)",
+  EvenOddImmutable:"ランダムで8方向,十字架α",
+
 };
 // 表示ルール分類
 const numberJP = {
@@ -408,17 +454,20 @@ const placementOrder = {
   intermediate:  ["Intermediate"],
   advanced:  ["Advanced"],
   RandomItem: ["basic", "limit"],
+   Nextwork:["Recruitment","Rejected"],
+
 }
 // 並び替えプリセット（optgroup の順番）
 const exploreOrder = {
   standard: ["basic", "special", "immutable"],
   genre:    ["square", "rectangle", "chess","eccentric"], // ジャンル順
-    generation:["householdOne","householdTwo"],
+    generation:["householdOne","householdTwo","householdThre"],
   difficulty:["Beginner", "Intermediate", "Advanced"],// 難易度順（例）
     beginner:  ["Beginner"],
   intermediate:  ["Intermediate"],
   advanced:  ["Advanced"],
   RandomItem: ["basic", "special", "immutable"],
+    Nextwork:["Recruitment","Rejected"],
 };
 
 const numberOrder = {
@@ -430,6 +479,7 @@ const numberOrder = {
   intermediate:  ["Intermediate"],
   advanced:  ["Advanced"],
   RandomItem: ["random"],
+    Nextwork:["Recruitment","Rejected"],
 };
 function rebuildSelect(selectId, groups, order, dictJP) {
   const sel = document.getElementById(selectId);
